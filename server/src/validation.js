@@ -86,9 +86,10 @@ export const listQuerySchema = z.object({
   genre: trimmed(30).optional(),
   verdict: z.enum(VERDICTS).optional(),
   author: trimmed(120).optional(),
-  sort: z.enum(["newest", "oldest", "popular", "top", "title"]).default("newest"),
+  sort: z.enum(["newest", "oldest", "popular", "top", "title", "quick", "saves"]).default("newest"),
   page: z.coerce.number().int().min(1).max(1000).default(1),
   limit: z.coerce.number().int().min(1).max(48).default(12),
+  maxMinutes: z.coerce.number().int().min(1).max(120).optional(),
 });
 
 export const aiDraftSchema = z.object({

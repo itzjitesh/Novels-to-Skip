@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
-import { useTitle, VERDICTS } from "../lib/hooks.js";
+import { PORTFOLIO_URL, useTitle, VERDICTS } from "../lib/hooks.js";
+import { Avatar } from "../components/ui.jsx";
+import { IconExternal } from "../components/Icons.jsx";
 import { Stamp } from "../components/Book.jsx";
 
 export default function About() {
@@ -50,12 +52,25 @@ export default function About() {
         <h2>Who's behind it</h2>
         <div className="reading">
           <p>
-            Novels to Skip is built and run by Jitesh Singh, a web developer in New Delhi. Say hello at{" "}
-            <a href="mailto:singhjitesh469@gmail.com">singhjitesh469@gmail.com</a>, or find me on{" "}
-            <a href="https://github.com/itzjitesh" target="_blank" rel="noreferrer">GitHub</a> and{" "}
-            <a href="https://www.linkedin.com/in/singhjitesh/" target="_blank" rel="noreferrer">LinkedIn</a>.
+            Novels to Skip is designed, built and run by Jitesh Singh, a web developer in New Delhi. Say hello at{" "}
+            <a href="mailto:singhjitesh469@gmail.com">singhjitesh469@gmail.com</a>.
           </p>
         </div>
+        <a className="creator-card" href={PORTFOLIO_URL} target="_blank" rel="noreferrer">
+          <Avatar user={{ name: "Jitesh Singh", username: "itzjitesh" }} />
+          <div>
+            <strong>Jitesh Singh</strong>
+            <div className="small muted">Senior Web Developer · Portfolio, projects and contact</div>
+          </div>
+          <span className="go">
+            View portfolio <IconExternal style={{ width: 14, height: 14, verticalAlign: "-2px" }} />
+          </span>
+        </a>
+        <p className="small muted" style={{ marginTop: "1rem" }}>
+          Also on{" "}
+          <a href="https://github.com/itzjitesh" target="_blank" rel="noreferrer">GitHub</a> and{" "}
+          <a href="https://www.linkedin.com/in/singhjitesh/" target="_blank" rel="noreferrer">LinkedIn</a>.
+        </p>
       </section>
     </div>
   );

@@ -26,3 +26,12 @@ export const IconEye = make(<><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 1
 export const IconShare = make(<><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></>);
 export const IconUp = make(<path d="M12 19V5M5 12l7-7 7 7" />);
 export const IconDown = make(<path d="M12 5v14M19 12l-7 7-7-7" />);
+export const IconGrid = make(<><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>);
+export const IconList = make(<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />);
+export const IconType = make(<path d="M4 7V5h16v2M9 19h6M12 5v14" />);
+export const IconLeft = make(<path d="M15 18l-6-6 6-6" />);
+export const IconRight = make(<path d="M9 18l6-6-6-6" />);
+export const IconExternal = make(<><path d="M15 3h6v6M10 14L21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></>);
+export const IconBook = make(<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>);
+export const IconHash = make(<path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18" />);
+export const IconReturn = make(<path d="M9 10l-5 5 5 5M20 4v7a4 4 0 0 1-4 4H4" />);

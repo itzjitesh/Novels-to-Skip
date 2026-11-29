@@ -6,6 +6,16 @@ Novels to Skip is a community site for honest novel summaries. Each one covers w
 
 ## Features
 
+**Starter library.** 30 original summaries of the most-read novels, from *1984* and *Pride and Prejudice* to *Harry Potter*, *The Hunger Games* and *Gone Girl*, load automatically the first time the server starts. A marker in the database makes sure this only happens once, so a book you delete later won't come back. Set `SEED_STARTER_LIBRARY=false` to turn it off.
+
+**Reading experience**
+- Covers glide from the list into the book page (View Transitions API). Every animation respects "reduce motion".
+- Quick search from anywhere with ⌘K / Ctrl K or `/`, with keyboard navigation and recent searches.
+- Reading settings: text size, serif or sans typeface, and Paper, Sepia or Night pages, remembered per browser.
+- A reading progress bar, an "on this page" menu that follows your scroll, and the time left to read.
+- Home page shelves that scroll sideways: trending, spotlight carousel, short books, biggest time savers, top genres and safe to skip.
+- Browse with infinite scroll, grid or list view, verdict and genre filters, and sorting by most liked, best rated, quickest to read or most time saved.
+
 **Readers**
 - Browse, search (title, author, genre) and filter by verdict and genre. Sort by newest, most liked, best rated or title.
 - Book pages with key points, spoiler-safe story, a hidden ending, reading time and an estimate of the hours you save.
@@ -55,7 +65,7 @@ You need Node 22.9+ and a MongoDB database. A free MongoDB Atlas cluster works, 
 ```bash
 npm run install:all
 cp .env.example .env        # then fill in MONGO_URI and JWT_SECRET
-npm run seed --prefix server   # optional: 6 sample summaries + an admin account
+# The 30-book starter library loads automatically on first start.
 npm run dev:server          # API on http://localhost:5000
 npm run dev:client          # app on http://localhost:5173
 ```
@@ -98,4 +108,4 @@ See [`.env.example`](.env.example). `MONGO_URI` and `JWT_SECRET` are required in
 
 ---
 
-Built by [Jitesh Singh](https://github.com/itzjitesh).
+Designed and built by [Jitesh Singh](https://itzjitesh.netlify.app/).
