@@ -26,7 +26,7 @@ export default function Profile() {
             @{user.username} {user.role === "admin" && <span className="pill admin">Admin</span>}
           </div>
           {user.bio && <p className="bio">{user.bio}</p>}
-          <div className="hero-facts" style={{ marginTop: "1rem" }}>
+          <div className="stat-inline">
             <div>
               <strong>{stats.summaries}</strong> summaries
             </div>
