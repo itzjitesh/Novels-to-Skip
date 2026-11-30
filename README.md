@@ -8,6 +8,12 @@ Novels to Skip is a community site for honest novel summaries. Each one covers w
 
 **Starter library.** 30 original summaries of the most-read novels, from *1984* and *Pride and Prejudice* to *Harry Potter*, *The Hunger Games* and *Gone Girl*, load automatically the first time the server starts. A marker in the database makes sure this only happens once, so a book you delete later won't come back. Set `SEED_STARTER_LIBRARY=false` to turn it off.
 
+**AI features** (optional; they turn on when an AI key is set)
+- **Ask about this book**: a chat panel on every summary page. Answers stay grounded in the summary, and the ending stays hidden unless the reader turns on spoilers.
+- **Find your next read**: readers describe a mood or a book they loved, and AI picks 3–5 books from *this site's library* with a reason for each (home page and `/discover`).
+- **AI drafts** for writers on the Write page.
+- Works with **Google Gemini** (free tier) or **Anthropic Claude**. Requests are rate-limited per hour, with lower limits for guests.
+
 **Reading experience**
 - Covers glide from the list into the book page (View Transitions API). Every animation respects "reduce motion".
 - Quick search from anywhere with ⌘K / Ctrl K or `/`, with keyboard navigation and recent searches.
@@ -44,7 +50,7 @@ Novels to Skip is a community site for honest novel summaries. Each one covers w
 | --- | --- |
 | Frontend | React 18, Vite, React Router, TanStack Query, plain CSS with design tokens |
 | Backend | Node 22, Express, Mongoose (MongoDB), zod, JWT in httpOnly cookies |
-| Fonts | Schibsted Grotesk (interface), Literata (summary text) |
+| Fonts | Plus Jakarta Sans (interface), Newsreader (reading) |
 
 ```
 client/          React app (Vite)
@@ -91,7 +97,7 @@ v1 stored books as `{ title, description, bulletPoint, mainTheme }`, and users w
 
 The server serves both the API and the built React app, so the whole site is one web service.
 
-**Render (blueprint included):** New → Blueprint → pick this repo. Then set `MONGO_URI`, `ADMIN_EMAILS` and `SITE_URL` (and optionally `ANTHROPIC_API_KEY`) in the dashboard.
+**Render (blueprint included):** New → Blueprint → pick this repo. Then set `MONGO_URI`, `ADMIN_EMAILS` and `SITE_URL` in the dashboard. To turn on AI, also add `GEMINI_API_KEY` (free at https://aistudio.google.com/apikey) or `ANTHROPIC_API_KEY`.
 
 **Any Node host:**
 

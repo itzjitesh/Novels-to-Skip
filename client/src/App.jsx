@@ -9,6 +9,7 @@ import Explore from "./pages/Explore.jsx";
 import BookPage from "./pages/BookPage.jsx";
 import { Login, Register } from "./pages/Auth.jsx";
 import About from "./pages/About.jsx";
+import Discover from "./pages/Discover.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 // Heavier, logged-in-only pages load on demand.
@@ -41,6 +42,7 @@ const router = createBrowserRouter([
       { path: "login", element: <Login /> },
       { path: "register", element: <Register /> },
       { path: "about", element: <About /> },
+      { path: "discover", element: <Discover /> },
       { path: "*", element: <NotFound /> },
     ],
   },

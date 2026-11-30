@@ -7,6 +7,7 @@ import { useToast } from "../lib/toast.jsx";
 import { formatDate, SHELVES, timeAgo, useInView, useReaderPrefs, useReadingProgress, useScrollSpy, useTitle, VERDICTS } from "../lib/hooks.js";
 import { Cover, coverTransitionName, hashHue, Rail, Stamp } from "../components/Book.jsx";
 import { Avatar, ErrorState, Modal, UserLink } from "../components/ui.jsx";
+import { AskAI } from "../components/AI.jsx";
 import { IconBookmark, IconHeart, IconPen, IconShare, IconStar, IconTrash, IconType } from "../components/Icons.jsx";
 
 const paragraphs = (text) =>
@@ -512,6 +513,8 @@ export default function BookPage() {
       </div>
 
       <Rail title="If you liked this summary" books={data.related} />
+
+      {book.status === "published" && <AskAI book={book} />}
 
       {confirmDelete && (
         <Modal title="Delete this summary?" onClose={() => setConfirmDelete(false)}>

@@ -96,3 +96,16 @@ export const aiDraftSchema = z.object({
   title: z.string().trim().min(1).max(200),
   author: trimmed(120).default(""),
 });
+
+export const aiAskSchema = z.object({
+  question: z.string().trim().min(2, "Ask a question first").max(500),
+  history: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(2000) }))
+    .max(8)
+    .default([]),
+  spoilers: z.boolean().default(false),
+});
+
+export const aiRecommendSchema = z.object({
+  prompt: z.string().trim().min(3, "Tell us a little more").max(400),
+});

@@ -26,8 +26,11 @@ const config = {
     .filter(Boolean),
   // When false (default), summaries written by non-admins wait for admin approval.
   autoPublishUserPosts: env.AUTO_PUBLISH_USER_POSTS === "true",
+  // AI: set GEMINI_API_KEY (has a free tier) or ANTHROPIC_API_KEY. If both are set, AI_PROVIDER picks one.
+  geminiApiKey: env.GEMINI_API_KEY || "",
   anthropicApiKey: env.ANTHROPIC_API_KEY || "",
-  aiModel: env.AI_MODEL || "claude-sonnet-5-5",
+  aiProvider: env.AI_PROVIDER || "",
+  aiModel: env.AI_MODEL || "",
 };
 
 export default config;
