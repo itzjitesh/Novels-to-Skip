@@ -26,9 +26,36 @@ test("sends system prompt and maps roles for Gemini", async () => {
   assert.deepEqual(sent.body.contents.map((c) => c.role), ["user", "model", "user"]);
 });
 
+test("retries, then falls back to other models when one is overloaded", async () => {
+  const tried = [];
+  globalThis.fetch = async (url) => {
+    const name = decodeURIComponent(url.match(/models\/(.+):generateContent/)[1]);
+    tried.push(name);
+    if (name === "gemini-flash-latest") return new Response('{"error":{"code":503}}', { status: 503 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "From fallback" }] } }] }), { status: 200 });
+  };
+  const out = await complete({ system: "s", messages: [{ role: "user", content: "x" }] });
+  assert.equal(out, "From fallback");
+  assert.deepEqual(tried, ["gemini-flash-latest", "gemini-flash-latest", "gemini-flash-lite-latest"]);
+});
+
+test("skips models that don't exist on the key", async () => {
+  const tried = [];
+  globalThis.fetch = async (url) => {
+    const name = decodeURIComponent(url.match(/models\/(.+):generateContent/)[1]);
+    tried.push(name);
+    if (name !== "gemini-2.5-flash") return new Response("not found", { status: 404 });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }), { status: 200 });
+  };
+  assert.equal(await complete({ system: "s", messages: [{ role: "user", content: "x" }] }), "ok");
+  assert.deepEqual(tried, ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"]);
+});
+
 test("turns provider failures into friendly errors", async () => {
-  globalThis.fetch = async () => new Response("quota", { status: 429 });
-  await assert.rejects(complete({ system: "s", messages: [{ role: "user", content: "x" }] }), (e) => e.status === 429);
+  globalThis.fetch = async () => new Response("overloaded", { status: 503 });
+  await assert.rejects(complete({ system: "s", messages: [{ role: "user", content: "x" }] }), (e) => e.status === 503 && /busy/.test(e.message));
+  globalThis.fetch = async () => new Response("bad key", { status: 400 });
+  await assert.rejects(complete({ system: "s", messages: [{ role: "user", content: "x" }] }), (e) => e.status === 502);
   globalThis.fetch = async () => {
     throw new Error("network down");
   };
