@@ -19,20 +19,54 @@ export function aiProvider() {
 
 const model = (provider) => config.aiModel || DEFAULT_MODELS[provider];
 
-async function callGemini({ system, messages, maxTokens, json, temperature }) {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model("gemini"))}:generateContent`, {
+// If a Gemini model is overloaded or unavailable, these are tried next, in order.
+const GEMINI_FALLBACKS = (process.env.AI_FALLBACK_MODELS || "gemini-flash-lite-latest,gemini-2.5-flash")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Statuses worth retrying or falling back on: overloaded, rate limited, model missing, server error.
+const RETRYABLE = new Set([429, 500, 503, 504]);
+
+async function geminiOnce(modelName, body) {
+  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": config.geminiApiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: maxTokens, temperature, ...(json ? { responseMimeType: "application/json" } : {}) },
-    }),
-    signal: AbortSignal.timeout(60_000),
+    body,
+    signal: AbortSignal.timeout(30_000),
   });
-  if (!res.ok) throw await providerError(res, "Gemini");
-  const data = await res.json();
-  return (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text || "").join("");
+}
+
+async function callGemini({ system, messages, maxTokens, json, temperature }) {
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: maxTokens, temperature, ...(json ? { responseMimeType: "application/json" } : {}) },
+  });
+  const models = [...new Set([model("gemini"), ...GEMINI_FALLBACKS])];
+  let lastRes = null;
+
+  for (const name of models) {
+    // One quick retry on the same model, then move to the next one.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const res = await geminiOnce(name, body);
+      if (res.ok) {
+        const data = await res.json();
+        const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text || "").join("");
+        if (text.trim()) return text;
+        lastRes = null;
+        break; // empty answer (e.g. safety block): try the next model
+      }
+      lastRes = res;
+      if (res.status === 404) break; // model not available on this key
+      if (!RETRYABLE.has(res.status)) throw await providerError(res, "Gemini");
+      if (attempt === 0) await sleep(700);
+    }
+    if (lastRes && !config.isTest) console.warn(`Gemini model ${name} unavailable (${lastRes.status}), trying the next one`);
+  }
+  if (lastRes) throw await providerError(lastRes, "Gemini");
+  throw new HttpError(502, "The AI returned an empty answer. Please try again.");
 }
 
 async function callAnthropic({ system, messages, maxTokens, temperature }) {
@@ -50,7 +84,9 @@ async function callAnthropic({ system, messages, maxTokens, temperature }) {
 async function providerError(res, name) {
   const body = await res.text().catch(() => "");
   if (!config.isTest) console.error(`${name} API error`, res.status, body.slice(0, 500));
-  if (res.status === 429) return new HttpError(429, "The AI is busy right now. Please try again in a minute.");
+  if (res.status === 429 || res.status === 503 || res.status === 504) {
+    return new HttpError(503, "The AI is very busy right now. Please try again in a minute.");
+  }
   return new HttpError(502, "The AI couldn't answer right now. Please try again.");
 }
 
