@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../lib/auth.jsx";
-import { useTheme } from "../lib/hooks.js";
+import { PORTFOLIO_URL, useTheme } from "../lib/hooks.js";
 import { api } from "../lib/api.js";
 import { Avatar } from "./ui.jsx";
-import { IconMenu, IconMoon, IconPen, IconSun } from "./Icons.jsx";
+import { SearchProvider, shortcutLabel, useSearch } from "./Search.jsx";
+import { IconExternal, IconMenu, IconMoon, IconPen, IconSearch, IconSun } from "./Icons.jsx";
 
 export function BrandMark() {
   return (
     <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden>
-      <rect width="64" height="64" rx="12" fill="var(--ink)" />
+      <rect width="64" height="64" rx="14" fill="var(--ink)" />
       <rect x="16" y="12" width="26" height="40" rx="3" fill="var(--paper)" />
       <rect x="20" y="18" width="14" height="3" rx="1.5" fill="var(--ink)" />
       <rect x="20" y="24" width="10" height="3" rx="1.5" fill="var(--ink)" />
@@ -28,12 +29,17 @@ function UserMenu() {
   const navigate = useNavigate();
   useEffect(() => {
     const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
   }, []);
   return (
     <div className="dropdown" ref={ref}>
-      <button className="btn btn-ghost" style={{ padding: 4, borderRadius: 999 }} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Account menu">
+      <button className="btn btn-ghost" style={{ padding: 3, borderRadius: 999 }} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Account menu">
         <Avatar user={user} />
       </button>
       {open && (
@@ -43,9 +49,9 @@ function UserMenu() {
           </div>
           <hr />
           <Link to="/write">Write a summary</Link>
-          <Link to={`/u/${user.username}`}>Your profile</Link>
           <Link to="/me/library">Your library</Link>
           <Link to="/me/submissions">Your submissions</Link>
+          <Link to={`/u/${user.username}`}>Your profile</Link>
           {isAdmin && <Link to="/admin">Admin dashboard</Link>}
           <Link to="/me/settings">Settings</Link>
           <hr />
@@ -60,53 +66,79 @@ function AdminBadge() {
   const { data } = useQuery({ queryKey: ["admin", "stats"], queryFn: () => api.get("/admin/stats"), refetchInterval: 60_000 });
   const n = (data?.pendingBooks ?? 0) + (data?.pendingEdits ?? 0);
   return (
-    <NavLink to="/admin">
+    <NavLink to="/admin" viewTransition>
       Review{n > 0 && <span className="badge-count" aria-label={`${n} waiting`}>{n}</span>}
     </NavLink>
   );
 }
 
-export default function Layout() {
+function Header() {
   const { user, isAdmin, loading } = useAuth();
   const [theme, toggleTheme] = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const openSearch = useSearch();
   const { pathname } = useLocation();
 
+  useEffect(() => setMenuOpen(false), [pathname]);
   useEffect(() => {
-    setMenuOpen(false);
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <>
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
-      <header className="site-header">
-        <div className="wrap">
-          <Link to="/" className="brand" aria-label="Novels to Skip home">
-            <BrandMark />
-            <span>Novels to Skip</span>
-          </Link>
-          <nav className={`nav${menuOpen ? " open" : ""}`} aria-label="Main">
-            <NavLink to="/books">Browse</NavLink>
-            <NavLink to="/about">How it works</NavLink>
-            {isAdmin && <AdminBadge />}
-          </nav>
-          <div className="header-actions" style={{ marginLeft: "auto" }}>
-            <button className="btn btn-ghost btn-icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
-              {theme === "dark" ? <IconSun /> : <IconMoon />}
-            </button>
-            {!loading && (user ? (
+    <header className={`site-header${scrolled ? " scrolled" : ""}`}>
+      <div className="wrap">
+        <Link to="/" className="brand" aria-label="Novels to Skip home" viewTransition>
+          <BrandMark />
+          <span>Novels to Skip</span>
+        </Link>
+        <nav className={`nav${menuOpen ? " open" : ""}`} aria-label="Main">
+          <NavLink to="/books" viewTransition>
+            Browse
+          </NavLink>
+          <NavLink to="/about" viewTransition>
+            How it works
+          </NavLink>
+          {user && (
+            <NavLink to="/me/library" viewTransition>
+              Library
+            </NavLink>
+          )}
+          {isAdmin && <AdminBadge />}
+          {!loading && !user && (
+            <>
+              <NavLink to="/login" className="nav-auth">
+                Log in
+              </NavLink>
+              <NavLink to="/register" className="nav-auth">
+                Sign up
+              </NavLink>
+            </>
+          )}
+        </nav>
+        <button className="search-trigger" onClick={openSearch} aria-label="Search summaries">
+          <IconSearch />
+          <span className="label-text">Search books</span>
+          <span className="kbd">{shortcutLabel}</span>
+        </button>
+        <div className="header-actions">
+          <button className="btn btn-ghost btn-icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
+            {theme === "dark" ? <IconSun /> : <IconMoon />}
+          </button>
+          {!loading &&
+            (user ? (
               <>
-                <Link to="/write" className="btn btn-primary hide-mobile">
-                  <IconPen /> Write a summary
+                <Link to="/write" className="btn btn-primary hide-mobile" viewTransition>
+                  <IconPen /> Write
                 </Link>
                 <UserMenu />
               </>
             ) : (
               <>
-                <Link to="/login" className="btn btn-ghost">
+                <Link to="/login" className="btn btn-ghost hide-xs">
                   Log in
                 </Link>
                 <Link to="/register" className="btn btn-primary hide-mobile">
@@ -114,33 +146,89 @@ export default function Layout() {
                 </Link>
               </>
             ))}
-            <button className="btn btn-ghost btn-icon menu-toggle" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-label="Menu">
-              <IconMenu />
-            </button>
+          <button className="btn btn-ghost btn-icon menu-toggle" onClick={() => setMenuOpen((o) => !o)} aria-expanded={menuOpen} aria-label="Menu">
+            <IconMenu />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Footer() {
+  const { user } = useAuth();
+  return (
+    <footer className="site-footer">
+      <div className="wrap">
+        <div className="footer-grid">
+          <div>
+            <Link to="/" className="brand">
+              <BrandMark />
+              <span>Novels to Skip</span>
+            </Link>
+            <p style={{ maxWidth: "34ch" }}>Honest summaries of the world's most-read novels, and a clear verdict on whether the full book is worth your time.</p>
+          </div>
+          <div>
+            <h4>Explore</h4>
+            <nav aria-label="Explore">
+              <Link to="/books">All summaries</Link>
+              <Link to="/books?sort=popular">Most liked</Link>
+              <Link to="/books?sort=quick">Quick reads</Link>
+              <Link to="/books?verdict=skip">Books to skip</Link>
+            </nav>
+          </div>
+          <div>
+            <h4>Community</h4>
+            <nav aria-label="Community">
+              <Link to="/about">How it works</Link>
+              {user ? <Link to="/write">Write a summary</Link> : <Link to="/register">Create an account</Link>}
+              {user && <Link to="/me/library">Your library</Link>}
+            </nav>
+          </div>
+          <div>
+            <h4>The creator</h4>
+            <nav aria-label="Creator">
+              <a href={PORTFOLIO_URL} target="_blank" rel="noreferrer">
+                Portfolio
+              </a>
+              <a href="https://github.com/itzjitesh" target="_blank" rel="noreferrer">
+                GitHub
+              </a>
+              <a href="https://www.linkedin.com/in/singhjitesh/" target="_blank" rel="noreferrer">
+                LinkedIn
+              </a>
+            </nav>
           </div>
         </div>
-      </header>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} Novels to Skip</span>
+          <span>
+            Designed and built by{" "}
+            <a href={PORTFOLIO_URL} target="_blank" rel="noreferrer">
+              Jitesh Singh <IconExternal style={{ width: 13, height: 13, verticalAlign: "-1px" }} />
+            </a>
+          </span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export default function Layout() {
+  return (
+    <SearchProvider>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <Header />
       <main id="main">
         <div className="wrap">
           <Outlet />
         </div>
       </main>
-      <footer className="site-footer">
-        <div className="wrap">
-          <div>
-            <strong>Novels to Skip</strong> — read the summary, skip the book.
-            <div className="faint" style={{ marginTop: 4 }}>Built by Jitesh Singh.</div>
-          </div>
-          <nav aria-label="Footer">
-            <Link to="/books">Browse</Link>
-            <Link to="/about">How it works</Link>
-            {user && <Link to="/write">Write a summary</Link>}
-            <a href="https://github.com/itzjitesh" target="_blank" rel="noreferrer">GitHub</a>
-            <a href="https://www.linkedin.com/in/singhjitesh/" target="_blank" rel="noreferrer">LinkedIn</a>
-          </nav>
-        </div>
-      </footer>
-    </>
+      <Footer />
+      <ScrollRestoration />
+    </SearchProvider>
   );
 }
 
@@ -148,11 +236,10 @@ export function RequireAuth({ children, admin }) {
   const { user, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const blocked = !loading && (!user || (admin && !isAdmin));
   useEffect(() => {
     if (!loading && !user) navigate(`/login?next=${encodeURIComponent(pathname)}`, { replace: true });
   }, [loading, user, navigate, pathname]);
   if (loading || !user) return null;
-  if (blocked) return <p className="muted">This page is for admins only.</p>;
+  if (admin && !isAdmin) return <p className="muted">This page is for admins only.</p>;
   return children;
 }

@@ -26,6 +26,8 @@ const SORTS = {
   popular: { likesCount: -1, views: -1, _id: -1 },
   top: { ratingAvg: -1, ratingCount: -1, _id: -1 },
   title: { title: 1, _id: 1 },
+  quick: { readingTime: 1, likesCount: -1, _id: -1 },
+  saves: { hoursSaved: -1, _id: -1 },
 };
 
 async function findBookById(id) {
@@ -53,6 +55,7 @@ router.get(
     const filter = { status: "published" };
     if (q.genre) filter.genres = q.genre.toLowerCase();
     if (q.verdict) filter.verdict = q.verdict;
+    if (q.maxMinutes) filter.readingTime = { $lte: q.maxMinutes };
     if (q.author) filter.author = new RegExp(`^${escapeRegex(q.author)}$`, "i");
     if (q.q) {
       const rx = new RegExp(escapeRegex(q.q), "i");
@@ -81,25 +84,46 @@ router.get(
   "/home",
   asyncHandler(async (req, res) => {
     const published = { status: "published" };
-    const find = (filter, sort, limit) => Book.find(filter).select(CARD_FIELDS).populate(WRITER).sort(sort).limit(limit);
-    const [featured, latest, popular, topRated, stats] = await Promise.all([
-      find({ ...published, featured: true }, { publishedAt: -1 }, 3),
-      find(published, SORTS.newest, 6),
-      find(published, SORTS.popular, 6),
-      find({ ...published, ratingCount: { $gte: 1 } }, SORTS.top, 6),
+    const find = (filter, sort, limit) =>
+      Book.find({ ...published, ...filter }).select(CARD_FIELDS).populate(WRITER).sort(sort).limit(limit);
+    const [featured, latest, popular, topRated, quick, savers, skips, topGenres, stats, verdicts] = await Promise.all([
+      find({ featured: true }, { publishedAt: -1 }, 5),
+      find({}, SORTS.newest, 12),
+      find({}, SORTS.popular, 12),
+      find({ ratingCount: { $gte: 1 } }, SORTS.top, 12),
+      find({ pageCount: { $gt: 0, $lte: 250 } }, { pageCount: 1, _id: -1 }, 12),
+      find({ hoursSaved: { $gt: 0 } }, SORTS.saves, 12),
+      find({ verdict: "skip" }, SORTS.popular, 12),
       Book.aggregate([
         { $match: published },
-        { $group: { _id: null, books: { $sum: 1 }, hours: { $sum: { $ifNull: ["$hoursSaved", 0] } } } },
+        { $unwind: "$genres" },
+        { $group: { _id: "$genres", count: { $sum: 1 } } },
+        { $match: { count: { $gte: 3 } } },
+        { $sort: { count: -1, _id: 1 } },
+        { $limit: 3 },
       ]),
+      Book.aggregate([
+        { $match: published },
+        { $group: { _id: null, books: { $sum: 1 }, hours: { $sum: { $ifNull: ["$hoursSaved", 0] } }, readers: { $sum: "$views" } } },
+      ]),
+      Book.aggregate([{ $match: published }, { $group: { _id: "$verdict", count: { $sum: 1 } } }]),
     ]);
+    const genreRails = await Promise.all(
+      topGenres.map(async (g) => ({ genre: g._id, count: g.count, books: (await find({ genres: g._id }, SORTS.top, 12)).map(toCard) }))
+    );
     // Fall back to the latest books if nothing is featured yet.
-    const hero = featured.length ? featured : latest.slice(0, 3);
+    const hero = featured.length ? featured : latest.slice(0, 5);
     res.json({
       featured: hero.map(toCard),
       latest: latest.map(toCard),
       popular: popular.map(toCard),
       topRated: topRated.map(toCard),
-      stats: { books: stats[0]?.books ?? 0, hoursSaved: Math.round(stats[0]?.hours ?? 0) },
+      quick: quick.map(toCard),
+      savers: savers.map(toCard),
+      skips: skips.map(toCard),
+      genreRails,
+      verdictCounts: Object.fromEntries(verdicts.map((v) => [v._id, v.count])),
+      stats: { books: stats[0]?.books ?? 0, hoursSaved: Math.round(stats[0]?.hours ?? 0), views: stats[0]?.readers ?? 0 },
     });
   })
 );
