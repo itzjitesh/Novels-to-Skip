@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { scrollRail, VERDICTS } from "../lib/hooks.js";
-import { IconChat, IconClock, IconHeart, IconLeft, IconRight, IconStar } from "./Icons.jsx";
+import { IconClock, IconLeft, IconRight, IconStar } from "./Icons.jsx";
 
 function hash(str = "") {
   let h = 2166136261;
@@ -83,16 +83,6 @@ export function BookStats({ book }) {
       {book.ratingCount > 0 && (
         <span title={`${book.ratingCount} rating${book.ratingCount === 1 ? "" : "s"}`}>
           <IconStar /> {book.ratingAvg.toFixed(1)}
-        </span>
-      )}
-      {book.likesCount > 0 && (
-        <span title="Likes">
-          <IconHeart /> {book.likesCount}
-        </span>
-      )}
-      {book.commentsCount > 0 && (
-        <span title="Comments">
-          <IconChat /> {book.commentsCount}
         </span>
       )}
     </div>

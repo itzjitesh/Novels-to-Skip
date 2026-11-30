@@ -6,7 +6,8 @@ import { PORTFOLIO_URL, useTheme } from "../lib/hooks.js";
 import { api } from "../lib/api.js";
 import { Avatar } from "./ui.jsx";
 import { SearchProvider, shortcutLabel, useSearch } from "./Search.jsx";
-import { IconExternal, IconMenu, IconMoon, IconPen, IconSearch, IconSun } from "./Icons.jsx";
+import { useAiEnabled } from "./AI.jsx";
+import { IconExternal, IconMenu, IconMoon, IconPen, IconSearch, IconSparkle, IconSun } from "./Icons.jsx";
 
 export function BrandMark() {
   return (
@@ -78,6 +79,7 @@ function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const openSearch = useSearch();
+  const aiEnabled = useAiEnabled();
   const { pathname } = useLocation();
 
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -99,6 +101,11 @@ function Header() {
           <NavLink to="/books" viewTransition>
             Browse
           </NavLink>
+          {aiEnabled && (
+            <NavLink to="/discover" viewTransition className="nav-ai">
+              <IconSparkle /> Discover
+            </NavLink>
+          )}
           <NavLink to="/about" viewTransition>
             How it works
           </NavLink>
