@@ -7,6 +7,7 @@ import { useTitle, VERDICTS } from "../lib/hooks.js";
 import { BookGridSkeleton, Cover, coverTransitionName, Rail, Stamp } from "../components/Book.jsx";
 import { Empty, ErrorState } from "../components/ui.jsx";
 import { useSearch } from "../components/Search.jsx";
+import { BookFinder } from "../components/AI.jsx";
 import { IconSearch } from "../components/Icons.jsx";
 
 function Hero({ data }) {
@@ -41,9 +42,6 @@ function Hero({ data }) {
                 <strong>{data.stats.hoursSaved.toLocaleString()}</strong> hours of reading saved
               </div>
             )}
-            <div>
-              <strong>3</strong> honest verdicts
-            </div>
           </div>
         )}
       </div>
@@ -172,13 +170,17 @@ export default function Home() {
         <>
           <VerdictStrip counts={counts} />
           <Rail title="Trending now" subtitle="The summaries readers are opening most." books={data.popular} seeAll="/books?sort=popular" />
+          <BookFinder />
           <Spotlight books={data.featured} />
-          <Rail title="Read it in one sitting" subtitle="Short books, under 250 pages — sometimes quicker to read than to skip." books={data.quick} />
-          <Rail title="Biggest time savers" subtitle="Long books, short summaries. Hours back in your week." books={data.savers} seeAll="/books?sort=saves" />
-          {data.genreRails.map((g) => (
-            <Rail key={g.genre} title={g.genre.charAt(0).toUpperCase() + g.genre.slice(1)} subtitle={`${g.count} summaries`} books={g.books} seeAll={`/books?genre=${encodeURIComponent(g.genre)}`} />
-          ))}
-          <Rail title="Safe to skip" subtitle="The summary really is enough." books={data.skips} seeAll="/books?verdict=skip" />
+          <Rail title="Read it in one sitting" subtitle="Short books, under 250 pages." books={data.quick} />
+          {data.genreRails[0] && (
+            <Rail
+              title={`Popular in ${data.genreRails[0].genre}`}
+              subtitle={`${data.genreRails[0].count} summaries`}
+              books={data.genreRails[0].books}
+              seeAll={`/books?genre=${encodeURIComponent(data.genreRails[0].genre)}`}
+            />
+          )}
           <Rail title="Just added" books={data.latest} seeAll="/books" />
         </>
       )}
