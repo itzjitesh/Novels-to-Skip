@@ -350,8 +350,8 @@ export default function WriteBook({ mode }) {
             </section>
           )}
 
-          <div className="row">
-            <button className="btn btn-primary" disabled={save.isPending || unchanged}>
+          <div className="form-actions">
+            <button className="btn btn-primary btn-lg" disabled={save.isPending || unchanged}>
               {save.isPending ? "Saving…" : submitLabel}
             </button>
             <Link className="btn btn-ghost" to={editing ? `/books/${slug}` : "/"}>

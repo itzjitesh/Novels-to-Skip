@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { AuthProvider } from "./lib/auth.jsx";
 import { ToastProvider } from "./lib/toast.jsx";
 import Layout, { RequireAuth } from "./components/Layout.jsx";
@@ -19,36 +19,39 @@ const Submissions = lazy(() => import("./pages/Submissions.jsx"));
 const Settings = lazy(() => import("./pages/Settings.jsx"));
 const Profile = lazy(() => import("./pages/Profile.jsx"));
 
-const auth = (el, admin) => <RequireAuth admin={admin}>{el}</RequireAuth>;
+const lazyPage = (el) => <Suspense fallback={<Spinner />}>{el}</Suspense>;
+const auth = (el, admin) => <RequireAuth admin={admin}>{lazyPage(el)}</RequireAuth>;
+
+// A data router enables View Transitions between pages (the cover morph).
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { index: true, element: <Home /> },
+      { path: "books", element: <Explore /> },
+      { path: "books/:slug", element: <BookPage /> },
+      { path: "books/:slug/edit", element: auth(<WriteBook mode="edit" />) },
+      { path: "books/:slug/suggest", element: auth(<WriteBook mode="suggest" />) },
+      { path: "write", element: auth(<WriteBook mode="create" />) },
+      { path: "u/:username", element: lazyPage(<Profile />) },
+      { path: "me/library", element: auth(<Library />) },
+      { path: "me/submissions", element: auth(<Submissions />) },
+      { path: "me/settings", element: auth(<Settings />) },
+      { path: "admin/*", element: auth(<Admin />, true) },
+      { path: "login", element: <Login /> },
+      { path: "register", element: <Register /> },
+      { path: "about", element: <About /> },
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+]);
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <ToastProvider>
-        <AuthProvider>
-          <Suspense fallback={<Spinner />}>
-            <Routes>
-              <Route element={<Layout />}>
-                <Route index element={<Home />} />
-                <Route path="books" element={<Explore />} />
-                <Route path="books/:slug" element={<BookPage />} />
-                <Route path="books/:slug/edit" element={auth(<WriteBook mode="edit" />)} />
-                <Route path="books/:slug/suggest" element={auth(<WriteBook mode="suggest" />)} />
-                <Route path="write" element={auth(<WriteBook mode="create" />)} />
-                <Route path="u/:username" element={<Profile />} />
-                <Route path="me/library" element={auth(<Library />)} />
-                <Route path="me/submissions" element={auth(<Submissions />)} />
-                <Route path="me/settings" element={auth(<Settings />)} />
-                <Route path="admin/*" element={auth(<Admin />, true)} />
-                <Route path="login" element={<Login />} />
-                <Route path="register" element={<Register />} />
-                <Route path="about" element={<About />} />
-                <Route path="*" element={<NotFound />} />
-              </Route>
-            </Routes>
-          </Suspense>
-        </AuthProvider>
-      </ToastProvider>
-    </BrowserRouter>
+    <ToastProvider>
+      <AuthProvider>
+        <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      </AuthProvider>
+    </ToastProvider>
   );
 }

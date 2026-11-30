@@ -1,7 +1,11 @@
-// Sample summaries for local development. Written for this project; all books are public-domain classics.
+// Starter library, part 1 (public-domain classics). Every summary is original writing for this project.
+// Covers come from the Open Library covers API; if one fails to load, the app shows a generated cover instead.
+const cover = (isbn) => `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`;
+
 export default [
   {
     title: "Moby-Dick",
+    coverUrl: cover("9780142437247"),
     author: "Herman Melville",
     publishedYear: 1851,
     pageCount: 635,
@@ -23,6 +27,7 @@ export default [
   },
   {
     title: "Pride and Prejudice",
+    coverUrl: cover("9780141439518"),
     author: "Jane Austen",
     publishedYear: 1813,
     pageCount: 432,
@@ -44,6 +49,7 @@ export default [
   },
   {
     title: "Frankenstein",
+    coverUrl: cover("9780141439471"),
     author: "Mary Shelley",
     publishedYear: 1818,
     pageCount: 280,
@@ -65,6 +71,7 @@ export default [
   },
   {
     title: "The Great Gatsby",
+    coverUrl: cover("9780743273565"),
     author: "F. Scott Fitzgerald",
     publishedYear: 1925,
     pageCount: 180,
@@ -107,6 +114,7 @@ export default [
   },
   {
     title: "Dracula",
+    coverUrl: cover("9780141439846"),
     author: "Bram Stoker",
     publishedYear: 1897,
     pageCount: 418,
